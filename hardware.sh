@@ -1,11 +1,17 @@
 #!/bin/bash
-script_version="v2026-05-21"
+# ==============================================================================
+# Project:   HardwareQuality (https://github.com/mihomoQ/HardwareQuality)
+# Upstream:  https://github.com/xykt/HardwareQuality (AGPL-3.0, commit 229e193)
+# Modified:  2026-12-24 by mihomoQ (ad-free standalone AGPL-3.0 edition)
+# License:   GNU Affero General Public License v3.0 (AGPL-3.0) - see LICENSE
+# ==============================================================================
+script_version="v2026-12-24"
 check_bash(){
 current_bash_version=$(bash --version|head -n 1|awk -F ' ' '{for (i=1; i<=NF; i++) if ($i ~ /^[0-9]+\.[0-9]+\.[0-9]+/) {print $i; exit}}'|cut -d . -f 1)
 if [ "$current_bash_version" = "0" ]||[ "$current_bash_version" = "1" ]||[ "$current_bash_version" = "2" ]||[ "$current_bash_version" = "3" ];then
 echo "ERROR: Bash version is lower than 4.0!"
 echo "Tips: Run the following script to automatically upgrade Bash."
-echo "bash <(curl -sL https://raw.githubusercontent.com/xykt/HardwareQuality/main/ref/upgrade_bash.sh)"
+echo "bash <(curl -sL https://raw.githubusercontent.com/mihomoQ/HardwareQuality/main/ref/upgrade_bash.sh)"
 exit 0
 fi
 }
@@ -33,8 +39,6 @@ Back_White="\033[47m"
 Font_Suffix="\033[0m"
 Font_LineClear="\033[2K"
 Font_LineUp="\033[1A"
-declare ADLines
-declare -A aad
 declare IP=""
 declare IPhide
 declare fullinfo=0
@@ -81,15 +85,13 @@ declare main_pid=$$
 declare PADDING=""
 declare rawgithub
 shelp_lines=(
-"HARDWARE QUALITY CHECK SCRIPT IP质量体检脚本"
-"Interactive Interface:  bash <(curl -sL Hardware.Check.Place) -EM"
-"交互界面：              bash <(curl -sL Hardware.Check.Place) -M"
-"Parameters 参数运行: bash <(curl -sL Hardware.Check.Place) [-d testdir] [-f] [-h] [-j] [-l language] [-n] [-o outputpath] [-p] [-x proxy] [-y] [-D] [-E] [-F] [-M] [-S chapters] [-V]"
+"HARDWARE QUALITY CHECK SCRIPT 硬件质量体检脚本"
+"Parameters 参数运行: bash <(curl -sL https://raw.githubusercontent.com/mihomoQ/HardwareQuality/main/hardware.sh) [-d testdir] [-f] [-h] [-j] [-l language] [-n] [-o outputpath] [-p] [-y] [-D] [-E] [-F] [-S chapters] [-V]"
 "            -d /path/to/testdir/           Specify fio disk test directory            设置fio硬盘测试路径"
 "            -f                             No mask sensitive info on reports          报告不隐藏敏感信息"
 "            -h                             Help information                           帮助信息"
 "            -j                             JSON output                                JSON输出"
-"            -l cn|en|jp|es|de|fr|ru|pt     Specify script language                    指定报告语言"
+"            -l cn|en                       Specify script language                    指定报告语言"
 "            -n                             No OS or dependencies check                跳过系统检测及依赖安装"
 "            -o /path/to/file.ansi          Output ANSI report to file                 输出ANSI报告至文件"
 "               /path/to/file.json          Output JSON result to file                 输出JSON结果至文件"
@@ -99,7 +101,6 @@ shelp_lines=(
 "            -D                             Disk mode                                  硬盘模式"
 "            -E                             Specify English Output                     指定英文输出"
 "            -F                             Fast mode with no benchmarks               快速检测模式不测试成绩"
-"            -M                             Run with Interactive Interface             交互界面方式运行"
 "            -S 123456                      Skip sections by number                    跳过相应章节"
 "            -V                             Verbose mode to show benchmark details     深度模式：展示全部测试细节")
 shelp=$(printf "%s\n" "${shelp_lines[@]}")
@@ -138,8 +139,8 @@ sinfo[ldisk]=27
 sinfo[lfio]=9
 shead[title]="HARDWARE QUALITY CHECK REPORT: "
 shead[ver]="Version: $script_version"
-shead[bash]="bash <(curl -sL https://Check.Place) -EH"
-shead[git]="https://github.com/xykt/HardwareQuality"
+shead[bash]=""
+shead[git]="https://github.com/mihomoQ/HardwareQuality"
 shead[time_raw]=$(date -u +"%Y-%m-%d %H:%M:%S UTC")
 shead[time]="Report Time: ${shead[time_raw]}"
 shead[ltitle]=31
@@ -327,8 +328,8 @@ sinfo[lfio]=8
 shead[title]="硬件质量体检报告："
 shead[title_lite]="IP质量体检报告(Lite)："
 shead[ver]="脚本版本：$script_version"
-shead[bash]="bash <(curl -sL https://Check.Place) -H"
-shead[git]="https://github.com/xykt/HardwareQuality"
+shead[bash]=""
+shead[git]="https://github.com/mihomoQ/HardwareQuality"
 shead[time_raw]=$(TZ="Asia/Shanghai" date +"%Y-%m-%d %H:%M:%S CST")
 shead[time]="报告时间：${shead[time_raw]}"
 shead[ltitle]=18
@@ -758,17 +759,17 @@ local timeout=2
 local http_code
 http_code=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout "$timeout" "$url" 2>/dev/null)
 if [[ $http_code == "204" ]];then
-rawgithub="https://github.com/xykt/HardwareQuality/raw/"
+rawgithub="https://github.com/mihomoQ/HardwareQuality/raw/"
 return 0
 else
-rawgithub="https://testingcf.jsdelivr.net/gh/xykt/HardwareQuality@"
+rawgithub="https://testingcf.jsdelivr.net/gh/mihomoQ/HardwareQuality@"
 return 1
 fi
 }
 get_ipv4(){
 local response
 IPV4=""
-local API_NET=("myip.check.place" "ip.sb" "ping0.cc" "icanhazip.com" "api64.ipify.org" "ifconfig.co" "ident.me")
+local API_NET=("ip.sb" "ping0.cc" "icanhazip.com" "api64.ipify.org" "ifconfig.co" "ident.me")
 for p in "${API_NET[@]}";do
 response=$(curl $CurlARG -s4 --max-time 2 "$p")
 if [[ $? -eq 0 && ! $response =~ error && -n $response ]];then
@@ -788,7 +789,7 @@ fi
 get_ipv6(){
 local response
 IPV6=""
-local API_NET=("myip.check.place" "ip.sb" "ping0.cc" "icanhazip.com" "api64.ipify.org" "ifconfig.co" "ident.me")
+local API_NET=("ip.sb" "ping0.cc" "icanhazip.com" "api64.ipify.org" "ifconfig.co" "ident.me")
 for p in "${API_NET[@]}";do
 response=$(curl $CurlARG -s6k --max-time 2 "$p")
 if [[ $? -eq 0 && ! $response =~ error && -n $response ]];then
@@ -2663,8 +2664,10 @@ fi
 fi
 calc_padding "${shead[git]}" 80
 echo -ne "\r$PADDING$Font_U${shead[git]}$Font_Suffix\n"
+if [[ -n ${shead[bash]} ]];then
 calc_padding "${shead[bash]}" 80
 echo -ne "\r$PADDING${shead[bash]}\n"
+fi
 echo -ne "\r${shead[ptime]}${shead[time]}  ${shead[ver]}\n"
 echo -ne "\r$(printf '%80s'|tr ' ' '+')\n"
 }
@@ -4300,11 +4303,11 @@ esac
 done
 if [[ $mode_menu -eq 1 ]];then
 if [[ $YY == "cn" ]];then
-eval "bash <(curl -sL https://Check.Place) -H"
+echo "交互菜单 (-M) 在此独立 AGPL-3.0 分支中已禁用，请使用 -h 查看参数。"
 else
-eval "bash <(curl -sL https://Check.Place) -EH"
+echo "Interactive menu (-M) is disabled in this standalone AGPL-3.0 edition; use -h for options."
 fi
-exit 0
+exit 1
 fi
 [[ $mode_disk -eq 1 ]]&&mode_skip+="2345"
 [[ $mode_disk -eq 1 && $mode_skip == *"6"* ]]&&ERRORcode=9
@@ -4314,73 +4317,6 @@ fi
 show_help(){
 echo -ne "\r$shelp\n"
 exit 0
-}
-show_ad(){
-RANDOM=$(date +%s)
-local -a ads=()
-local i=1
-while :;do
-local content
-content=$(curl -fsL --max-time 5 "${rawgithub}main/ref/ad$i.ans")||break
-ads+=("$content")
-((i++))
-done
-ADLines=0
-local adCount=${#ads[@]}
-[[ $adCount -eq 0 ]]&&return
-local -a indices=()
-for ((i=1; i<=adCount; i++));do indices+=("$i");done
-for ((i=adCount-1; i>0; i--));do
-local j=$((RANDOM%(i+1)))
-local tmp=${indices[i]}
-indices[i]=${indices[j]}
-indices[j]=$tmp
-done
-local -a aad
-aad[0]=$(curl -sL --max-time 5 "${rawgithub}main/ref/sponsor.ans")
-for ((i=0; i<adCount; i++));do
-aad[${indices[i]}]="${ads[i]}"
-done
-local rows cols
-if ! read rows cols < <(stty size 2>/dev/null);then cols=0;fi
-print_pair(){
-local left="$1" right="$2"
-local -a L R
-mapfile -t L <<<"$left"
-mapfile -t R <<<"$right"
-local i
-for ((i=0; i<12; i++));do
-printf "%-72s$Font_Suffix     %-72s\n" "${L[i]}" "${R[i]}" 1>&2
-done
-ADLines=$((ADLines+12))
-}
-print_block(){
-echo "$1" 1>&2
-ADLines=$((ADLines+12))
-}
-if [[ $cols -ge 150 ]];then
-if ((adCount==0));then
-print_block "${aad[0]}"
-elif ((adCount%2==1));then
-print_pair "${aad[0]}" "${aad[1]}"
-local k
-for ((k=2; k<=adCount; k+=2));do
-print_pair "${aad[$k]}" "${aad[$((k+1))]}"
-done
-else
-print_block "${aad[0]}"
-local k
-for ((k=1; k<=adCount; k+=2));do
-print_pair "${aad[$k]}" "${aad[$((k+1))]}"
-done
-fi
-else
-echo "${aad[0]}" 1>&2
-for ((i=1; i<=adCount; i++));do
-echo "${aad[$i]}" 1>&2
-done
-ADLines=$(((adCount+1)*12))
-fi
 }
 save_json(){
 _hwjson="$hwjson"
@@ -5178,10 +5114,6 @@ get_virt
 [[ $mode_skip != *"6"* && $mode_fast -eq 0 ]]&&test_disk
 [[ $mode_skip != *"7"* && $mode_fast != 1 && ($mode_skip != *3* || $mode_skip != *4* || $mode_skip != *5* || $mode_skip != *6*) ]]&&get_mark
 echo -ne "$Font_LineClear" 1>&2
-for ((i=0; i<ADLines; i++));do
-echo -ne "$Font_LineUp" 1>&2
-echo -ne "$Font_LineClear" 1>&2
-done
 local hw_report=$(show_head
 [[ $mode_skip != *"1"* ]]&&show_os
 [[ $mode_skip != *"2"* ]]&&show_mb
@@ -5193,7 +5125,7 @@ local hw_report=$(show_head
 show_tail)
 local report_link=""
 [[ mode_json -eq 1 || mode_output -eq 1 || mode_privacy -eq 0 ]]&&save_json
-[[ mode_privacy -eq 0 ]]&&report_link=$(curl -$2 -s -X POST http://upload.check.place -d "type=hardware" --data-urlencode "json=$hwjson" --data-urlencode "content=$hw_report")
+[[ mode_privacy -eq 0 ]]&&report_link=$(curl -$2 -s -X POST https://upload.check.place -d "type=hardware" --data-urlencode "json=$hwjson" --data-urlencode "content=$hw_report")
 [[ mode_json -eq 0 ]]&&echo -ne "\r$hw_report\n"
 [[ mode_json -eq 0 && mode_privacy -eq 0 && $report_link == *"https://Report.Check.Place/"* ]]&&echo -ne "\r${stail[link]}$report_link$Font_Suffix\n"
 [[ mode_json -eq 1 ]]&&echo -ne "\r$hwjson\n"
@@ -5209,6 +5141,8 @@ esac
 fi
 }
 adaptoslocale
+[[ $# -eq 1 && "$1" == "-h" ]]&&show_help
+for _a in "$@";do [[ "$_a" == "-M" ]]&&{ echo "Interactive menu (-M) is disabled in this standalone AGPL-3.0 edition; use -h for options."; exit 1; }; done
 check_connectivity
 get_ipv4
 get_ipv6
@@ -5221,7 +5155,6 @@ echo -ne "\r$Font_B$Font_Red${swarn[$ERRORcode]}$Font_Suffix\n"
 exit $ERRORcode
 fi
 clear
-show_ad
 if [[ -n $IPV4 ]];then
 check_Hardware "$IPV4" 4
 else
